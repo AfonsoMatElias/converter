@@ -17,6 +17,15 @@ public abstract class Converter implements IConverter {
 		this.shared = new ConverterShared();
 	}
 
+	/**
+	 * Creates a Converter that uses the configuration of another one
+	 * 
+	 * @param shared the configuration to be used
+	 */
+	protected Converter(ConverterShared shared) {
+		this.shared = shared;
+	}
+
 	// All the public properties that will e shared between inner instances
 	protected final ConverterShared shared;
 
