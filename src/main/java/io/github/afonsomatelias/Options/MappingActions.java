@@ -199,6 +199,18 @@ public class MappingActions implements IMappingActions {
 		return inlineSkippingTypes.contains(type.getName());
 	}
 	
+	/**
+	 * Creates a copy having only the members and types to be skipped, without the actions
+	 * 
+	 * @return the new instance
+	 */
+	public MappingActions onlySkips() {
+		MappingActions copy = new MappingActions();
+		copy.inlineSkippingMembers.putAll(this.inlineSkippingMembers);
+		copy.inlineSkippingTypes.addAll(this.inlineSkippingTypes);
+		return copy;
+	}
+
 	public void merge(MappingActions mappingActions) {
 		mappingActions.actions.forEach((key, value) -> {
 			if (!this.actions.containsKey(key))

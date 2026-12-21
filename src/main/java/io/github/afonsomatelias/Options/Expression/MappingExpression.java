@@ -15,7 +15,6 @@ import io.github.afonsomatelias.Callback.ICallbacks.I2Fn;
 import io.github.afonsomatelias.Callback.ICallbacks.IGetterMethod;
 import io.github.afonsomatelias.Callback.ICallbacks.ISetterMethod;
 import io.github.afonsomatelias.Configurations.ConverterShared;
-import io.github.afonsomatelias.Configurations.MappingConfig;
 import io.github.afonsomatelias.Enums.MemberCallbackTypeEnum;
 import io.github.afonsomatelias.Helpers.$$;
 import io.github.afonsomatelias.Helpers.FieldHelper;
@@ -292,7 +291,7 @@ public class MappingExpression<S, D> implements IMappingExpression<S, D> {
 	 * @return {@link MappingExpression} for chaining
 	 */
 	public MappingExpression<D, S> reverseMap() {
-		shared.configurations.put(destinationClass.getName(), new MappingConfig(destinationClass, sourceClass));
+		shared.addMapping(destinationClass, sourceClass);
 		return new MappingExpression<>(destinationClass, sourceClass, shared);
 	}
 

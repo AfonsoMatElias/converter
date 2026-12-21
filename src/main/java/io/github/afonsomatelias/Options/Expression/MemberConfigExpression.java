@@ -15,7 +15,8 @@ public class MemberConfigExpression extends Converter {
 	private Mapper<?> mapper;
 
 	public MemberConfigExpression(Mapper<?> mapper) {
-		super();
+		// Nested mappings must follow the same configuration
+		super(mapper.getShared());
 		this.mapper = mapper;
 	}
 

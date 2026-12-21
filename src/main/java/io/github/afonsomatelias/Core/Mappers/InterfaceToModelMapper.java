@@ -13,7 +13,6 @@ import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.stream.Collectors;
 
 import io.github.afonsomatelias.Callback.ICallbacks.I1Fn;
 import io.github.afonsomatelias.Callback.ICallbacks.I2Action;
@@ -69,6 +68,9 @@ public class InterfaceToModelMapper<Entry> extends Mapper<Entry> {
 		if ($source == null || $destination == null)
 			return null;
 
+		if (!isMappingAllowed($source.getClass(), fieldClassType))
+			return null;
+
 		// Beginning Mapping Process
 		Map<String, Field> fieldsDestination = toMappedFields(fieldClassType);
 		Map<String, Method> methodsDestination = toMappedMethods($destination.getClass());
@@ -99,7 +101,7 @@ public class InterfaceToModelMapper<Entry> extends Mapper<Entry> {
 		};
 
 		// building the unique name 
-		String mapActionUniqueName = $source.getClass().getName() + ":" + fieldClassType.getName();
+		String mapActionUniqueName = shared.getMappingName($source.getClass(), fieldClassType);
 
 		// # Retrieve all the fields member mapping
 		Map<Field, FieldMemberMapping> fieldsMemberMapping = shared.forMemberFieldMapping.getOrDefault(
@@ -138,11 +140,11 @@ public class InterfaceToModelMapper<Entry> extends Mapper<Entry> {
 			}
 
 			// # Ignore this field if it was marked to be skipped
-			if (localActionOptions.isSkipMember(setMethodName))
+			if (isSkippedAccessor(setMethodName))
 				return;
 
 			// # Skip if the type needs to me ignored
-			if (localActionOptions.isSkipType(setMethodParamType))
+			if (isSkippedType(setMethodParamType))
 				return;
 
 
@@ -239,7 +241,7 @@ public class InterfaceToModelMapper<Entry> extends Mapper<Entry> {
 		});
 
 		// If all the fields are null, nullify the destination object
-		if (allMatch(fieldsDestination.values().stream().collect(Collectors.toList()), (x) -> {
+		if (allMatch(fieldsDestination.values(), (x) -> {
 			try {
 				return x.get($destination) == null;
 			} catch (IllegalArgumentException | IllegalAccessException e) {

@@ -3,11 +3,20 @@ package io.github.afonsomatelias.Helpers;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 public class FieldHelper {
+
+    // Fields by class, already accessible
+    private static final ClassValue<Map<String, Field>> FIELDS = new ClassValue<Map<String, Field>>() {
+        @Override
+        protected Map<String, Field> computeValue(Class<?> clazz) {
+            return Collections.unmodifiableMap(toMappedFields(clazz, null));
+        }
+    };
 
     @FunctionalInterface
     public interface IFieldkeyValue<TKey, TValue> {
@@ -37,8 +46,11 @@ public class FieldHelper {
         return fields.toArray(new Field[fields.size()]);
     }
 
+    /**
+     * Gets the fields of a class by name. The result is cached and can not be modified.
+     */
     public static Map<String, Field> toMappedFields(Class<?> clazz) {
-        return toMappedFields(clazz, null);
+        return FIELDS.get(clazz);
     }
 
     public static Map<String, Field> toMappedFields(Class<?> clazz, IFieldkeyValue<String, Field> forEachField) {

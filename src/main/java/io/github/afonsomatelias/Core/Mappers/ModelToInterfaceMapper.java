@@ -8,7 +8,6 @@ import java.util.ArrayList;
 
 import io.github.afonsomatelias.Configurations.ConverterShared;
 import io.github.afonsomatelias.Core.Mapper;
-import io.github.afonsomatelias.Core.Base.ProxyInterface;
 import io.github.afonsomatelias.Enums.CollectionTypeEnum;
 import io.github.afonsomatelias.Helpers.$$;
 
@@ -49,17 +48,7 @@ public class ModelToInterfaceMapper<Entry> extends Mapper<Entry> {
 		Object $source,
 		Class<?> fieldClassType
 	) {
-		if ($source == null)
-			return null;
-
-		Object $destination = new ProxyInterface<>(
-			this.converter,
-			this.shared, 
-			$source, 
-			fieldClassType
-		).build();
-
-		return $destination;
+		return this.toProjection($source, fieldClassType);
 	}
 
 	/**

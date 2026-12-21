@@ -15,7 +15,6 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.stream.Collectors;
 
 import io.github.afonsomatelias.Callback.ICallbacks.I2Action;
 import io.github.afonsomatelias.Callback.ICallbacks.ITypeResolver;
@@ -72,7 +71,10 @@ public class HashMapToModelMapper<Entry> extends Mapper<Entry> {
 		if ($source == null || $destination == null)
 			return null;
 
-		String mapActionUniqueName = $source.getClass().getName() + ":" + fieldClassType.getName();
+		if (!isMappingAllowed($source.getClass(), fieldClassType))
+			return null;
+
+		String mapActionUniqueName = shared.getMappingName($source.getClass(), fieldClassType);
 
 		// Beginning Mapping Process
 		Map<String, Field> fieldsDestination = toMappedFields(fieldClassType);
@@ -83,7 +85,6 @@ public class HashMapToModelMapper<Entry> extends Mapper<Entry> {
 		I2Action<Field, Object> fnSetFieldValue = (field, value) -> {
 			try {
 				if (field == null) return;
-                field.setAccessible(true);
 				field.set($destination, value);
 			} catch (Exception e) {
 				$$.err("Error setting value '"+ value +"' to field: " + field.getName(), e);
@@ -114,12 +115,9 @@ public class HashMapToModelMapper<Entry> extends Mapper<Entry> {
 				return;
 
 			// # Skip if the type needs to me ignored
-			boolean isSkipTypeInline = localActionOptions.isSkipType(fieldTypeDestination.getSimpleName()) ||
-					localActionOptions.isSkipType(fieldTypeDestination);
-
-			if (isSkipTypeInline)
+			if (isSkippedType(fieldTypeDestination))
 				return;
-		
+
 			// Try to get for member mapping for this field
 			FieldMemberMapping fieldMemberMapping = fieldsMemberMapping.getOrDefault(fieldDestination, null);
 			if (fieldMemberMapping != null) {
@@ -232,7 +230,7 @@ public class HashMapToModelMapper<Entry> extends Mapper<Entry> {
 		});
 
 		// If all the fields are null, nullify the destination object
-		if (allMatch(fieldsDestination.values().stream().collect(Collectors.toList()), (x) -> {
+		if (allMatch(fieldsDestination.values(), (x) -> {
 			try {
 				return x.get($destination) == null;
 			} catch (IllegalArgumentException | IllegalAccessException e) {

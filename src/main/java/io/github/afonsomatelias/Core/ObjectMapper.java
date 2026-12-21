@@ -1,11 +1,10 @@
 package io.github.afonsomatelias.Core;
 
-import java.util.HashMap;
-import java.util.Map;
 
 import io.github.afonsomatelias.Converter;
 import io.github.afonsomatelias.Callback.ICallbacks.I1Action;
 import io.github.afonsomatelias.Configurations.ConverterShared;
+import io.github.afonsomatelias.Core.Base.MappedObjects;
 import io.github.afonsomatelias.Core.Interfaces.IObjectMapper;
 import io.github.afonsomatelias.Helpers.$$;
 import io.github.afonsomatelias.Options.MappingActions;
@@ -30,7 +29,7 @@ public class ObjectMapper<Entry> extends Mapper<Entry> implements IObjectMapper<
 			shared, 
 			(Entry) entry, 
 			new MappingActions(),
-			new HashMap<String, Object>()
+			new MappedObjects()
 		);
 	}
 
@@ -45,7 +44,7 @@ public class ObjectMapper<Entry> extends Mapper<Entry> implements IObjectMapper<
 		ConverterShared shared, 
 		Object entry,
 		MappingActions mappingActions,
-		Map<String, Object> mappedObject
+		MappedObjects mappedObject
 	) {
 		super(
 			converter, 

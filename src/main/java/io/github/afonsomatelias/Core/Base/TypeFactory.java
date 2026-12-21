@@ -10,6 +10,19 @@ import io.github.afonsomatelias.Helpers.$$;
 
 public abstract class TypeFactory {
 
+	// Constructors by class, already accessible
+	private static final ClassValue<Constructor<?>[]> CONSTRUCTORS = new ClassValue<Constructor<?>[]>() {
+		@Override
+		protected Constructor<?>[] computeValue(Class<?> clazz) {
+			Constructor<?>[] constructors = clazz.getDeclaredConstructors();
+
+			for (Constructor<?> constructor : constructors)
+				constructor.setAccessible(true);
+
+			return constructors;
+		}
+	};
+
 	public static Object create(
 		Class<?> clazz
 	) {
@@ -54,16 +67,13 @@ public abstract class TypeFactory {
 			return null;
 
 		Object newInstace = null;
-		Constructor<?>[] constructors = clazz.getDeclaredConstructors();
+		Constructor<?>[] constructors = CONSTRUCTORS.get(clazz);
 
 		// Collect the messages in of any exception to be able to show to the user
 		List<String> exceptions = new ArrayList<>();
 
 		// 1. First Try using the constructor and newInstance method
 		for (Constructor<?> constructor : constructors) {
-
-			// Setting the constructor to accessible ctor
-			constructor.setAccessible(true);
 
 			try {
 				// Try to create a new instance of the class

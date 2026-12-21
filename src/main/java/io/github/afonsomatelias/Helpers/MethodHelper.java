@@ -2,6 +2,7 @@ package io.github.afonsomatelias.Helpers;
 
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -9,8 +10,20 @@ import io.github.afonsomatelias.Callback.ICallbacks.I3Action;
 
 @SuppressWarnings("unchecked")
 public class MethodHelper {
+
+    // Methods by class
+    private static final ClassValue<Map<String, Method>> METHODS = new ClassValue<Map<String, Method>>() {
+        @Override
+        protected Map<String, Method> computeValue(Class<?> clazz) {
+            return Collections.unmodifiableMap(toMappedMethods(clazz, null));
+        }
+    };
+
+    /**
+     * Gets the methods of a class by name. The result is cached and can not be modified.
+     */
     public static Map<String, Method> toMappedMethods(Class<?> clazz) {
-        return toMappedMethods(clazz, null);
+        return METHODS.get(clazz);
     }
 
     public static Map<String, Method> toMappedMethods(Class<?> clazz, I3Action<String, Method, Class<?>> forEachField) {

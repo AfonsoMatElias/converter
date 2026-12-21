@@ -4,6 +4,7 @@ import static io.github.afonsomatelias.Helpers.FieldHelper.toFields;
 import static io.github.afonsomatelias.Helpers.Global.PRIMITIVE_MAPPER;
 import static io.github.afonsomatelias.Helpers.Global.getAndResolveMethodName;
 
+import java.lang.reflect.Array;
 import java.lang.reflect.Field;
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;
@@ -30,12 +31,22 @@ public class ProxyInterface <Entry> extends Mapper<Entry> {
 		Entry entry, 
 		Class<?> clazz
 	) {
+		this(converter, shared, entry, clazz, new MappingActions());
+	}
+
+	public ProxyInterface(
+		Converter converter, 
+		ConverterShared shared, 
+		Entry entry, 
+		Class<?> clazz,
+		MappingActions mappingActions
+	) {
 		super(
 			converter, 
 			shared, 
 			(Entry) entry, 
-			new MappingActions(),
-			new HashMap<String, Object>()
+			mappingActions,
+			new MappedObjects()
 		);
 		
 		try {
@@ -53,7 +64,7 @@ public class ProxyInterface <Entry> extends Mapper<Entry> {
 	private ProxyInterface<Entry> _this;
 	
 	public String getMappingName() {
-		return entry.getClass().getName() + ":" + clazz.getName();
+		return shared.getMappingName(entry.getClass(), clazz);
 	}
 
 	private void init(Class<?> clazz, Entry entry) {
@@ -111,8 +122,7 @@ public class ProxyInterface <Entry> extends Mapper<Entry> {
 
 				// If the return type is an interface, cr
 				if (methodReturnType.isInterface()) {
-					return new ProxyInterface<>(converter, shared, fieldOrMethodValue, methodReturnType)
-						.build(); 
+					return toProjection(fieldOrMethodValue, methodReturnType);
 				}
 
 				if (
@@ -130,6 +140,10 @@ public class ProxyInterface <Entry> extends Mapper<Entry> {
             @Override
             public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
                 
+				// # Ignore the member or the type if it was marked to be skipped
+				if (isSkippedAccessor(method.getName()) || isSkippedType(method.getReturnType()))
+					return emptyValueOf(method.getReturnType());
+
 				// Resolving the name
 				final String equivalentPropOrMethodName = getAndResolveMethodName(method);
 
@@ -149,6 +163,13 @@ public class ProxyInterface <Entry> extends Mapper<Entry> {
             }
         };
 	} 
+
+	/** A primitive can not be null, so its default value is used */
+	private static Object emptyValueOf(Class<?> type) {
+		return type.isPrimitive() && type != void.class 
+			? Array.get(Array.newInstance(type, 1), 0) 
+			: null;
+	}
 
 	private Object getValue(String equivalentName) {
 		try {

@@ -1,7 +1,6 @@
 package io.github.afonsomatelias.Core.Base;
 
 
-import java.util.Map;
 
 import io.github.afonsomatelias.Converter;
 import io.github.afonsomatelias.Configurations.ConverterShared;
@@ -19,7 +18,7 @@ public abstract class BaseCore<Entry> {
 		ConverterShared shared, 
 		Entry entry, 
 		MappingActions localActionOptions,
-		Map<String, Object> mappedObject
+		MappedObjects mappedObject
 	) {
 		this.converter = converter;
 		this.shared = shared;
@@ -67,9 +66,9 @@ public abstract class BaseCore<Entry> {
 	/**
 	 * Stores all the times that an object was mapped for to avoid mapping and object already mapped
 	 */
-	protected final Map<String, Object> mappedObject;
+	protected final MappedObjects mappedObject;
 
-	public Map<String, Object> getMappedObject() {
+	public MappedObjects getMappedObject() {
 		return mappedObject;
 	}
 }

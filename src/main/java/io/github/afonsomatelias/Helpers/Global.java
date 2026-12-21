@@ -6,7 +6,7 @@ import java.lang.reflect.ParameterizedType;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -102,18 +102,17 @@ public class Global {
 	 *         true if the source is null.
 	 */
 	public static <T> boolean allMatch(
-			List<T> source,
+			Collection<T> source,
 			I1Fn<T, Boolean> callback) {
 		// If the source is null, return true
 		if (source == null)
 			return true;
 
-		List<Boolean> allMatching = new ArrayList<>();
-
 		for (T t : source)
-			allMatching.add(callback.call(t));
+			if (!callback.call(t))
+				return false;
 
-		return !allMatching.isEmpty() && allMatching.stream().allMatch(x -> x);
+		return !source.isEmpty();
 	}
 
 	/**
@@ -156,10 +155,21 @@ public class Global {
 	}
 
 	public static String toLower1Char(String text) {
-		return (text.charAt(0) + "").toUpperCase() + text.substring(1);
+		return (text.charAt(0) + "").toLowerCase() + text.substring(1);
 	}
 
+	private static final ClassValue<Boolean> INTERFACES = new ClassValue<Boolean>() {
+		@Override
+		protected Boolean computeValue(Class<?> clazz) {
+			return checkIsAnInterface(clazz);
+		}
+	};
+
 	public static boolean isAnInterface(Class<?> clazz) {
+		return INTERFACES.get(clazz);
+	}
+
+	private static boolean checkIsAnInterface(Class<?> clazz) {
 		IFn<Boolean> hasOnlyGetter = () -> {
 			// All methods inside must look like traditional read-only getters
 			for (Method method : clazz.getDeclaredMethods()) {

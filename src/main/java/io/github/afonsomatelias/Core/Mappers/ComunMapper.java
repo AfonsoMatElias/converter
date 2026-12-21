@@ -11,24 +11,25 @@ import static io.github.afonsomatelias.Helpers.MethodHelper.toMappedMethods;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.lang.reflect.Type;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
-import java.util.stream.Collectors;
 
 import io.github.afonsomatelias.Callback.ICallbacks.I1Fn;
 import io.github.afonsomatelias.Callback.ICallbacks.I2Action;
 import io.github.afonsomatelias.Callback.ICallbacks.I2Fn;
 import io.github.afonsomatelias.Callback.ICallbacks.I3Fn;
 import io.github.afonsomatelias.Configurations.ConverterShared;
-import io.github.afonsomatelias.Configurations.MappingConfig;
 import io.github.afonsomatelias.Core.Mapper;
 import io.github.afonsomatelias.Core.Base.TypeFactory;
 import io.github.afonsomatelias.Enums.CollectionTypeEnum;
 import io.github.afonsomatelias.Enums.MappingActionsEnum;
 import io.github.afonsomatelias.Helpers.$$;
+import io.github.afonsomatelias.Helpers.CollectionHelper;
 import io.github.afonsomatelias.Options.MappingObjectActions;
 import io.github.afonsomatelias.Options.Expression.MemberConfigExpression;
 import io.github.afonsomatelias.Options.MemberMapping.FieldMemberMapping;
@@ -85,25 +86,6 @@ public class ComunMapper<Entry> extends Mapper<Entry> {
 		Map<String, Field> fieldsDestination = toMappedFields(fieldClassType);
 		Map<String, Method> methodsDestination = toMappedMethods($destination.getClass());
 
-		Map<String, MappingConfig> configurations = this.shared.configurations;
-
-		// Helper Function to register Mapped Object
-		I1Fn<Object, Object> fnRegisterMappedObj = (obj) -> {
-			String memoryAddress = obj.getClass().getSimpleName() 
-					+ ":" + Integer.toHexString(System.identityHashCode(obj));
-
-			// Getting the number of times that this object was mapped
-			Object mapped = mappedObject.getOrDefault(memoryAddress, null);
-
-			if (mapped == null) {
-				mappedObject.put(memoryAddress, $destination);
-				return null;
-			}
-
-			// Adding the number of mapping of an object
-			return mapped;
-		};
-
 		/**
 		 * Transforms the source value to the destination type using a predefined transformation callback.
 		 * 
@@ -116,6 +98,9 @@ public class ComunMapper<Entry> extends Mapper<Entry> {
 			Class<?> fieldTypeSource,
 			Class<?> fieldTypeDestination
 		) -> {
+			if (shared.tranformations.isEmpty())
+				return null;
+
 			// Building the transformationName
 			String name = fieldTypeSource.getName() + ":" + fieldTypeDestination.getName();
 
@@ -134,7 +119,6 @@ public class ComunMapper<Entry> extends Mapper<Entry> {
 		I2Action<Field, Object> fnSetFieldValue = (field, value) -> {
 			try {
 				if (field == null) return;
-                field.setAccessible(true);
 				field.set($destination, value);
 			} catch (Exception e) {
 				$$.err("Error setting value '"+ value +"' to field: " + field.getName(), e);
@@ -144,40 +128,14 @@ public class ComunMapper<Entry> extends Mapper<Entry> {
 		I2Fn<Object, Field, Object> fnGetFieldValue = (obj, field) -> {
 			try {
 				if (field == null) return null;
-                field.setAccessible(true);
 				return field.get(obj);
 			} catch (Exception e) {
 				return null;
 			}
 		};
 		
-		boolean hasDiffTypes = ($source.getClass() != $destination.getClass());
-
-		if (hasDiffTypes && shared.USE_MAPPING_CONFIG) {
-			// Assigning the default values for the mapping process
-			Class<?> configClsSource = $source.getClass();
-			Class<?> configClsDestination = fieldClassType;
-
-			MappingConfig config = configurations.get(configClsSource.getName());
-
-			// Checking the configuration for this source
-			if (config == null) {
-				$$.err("No mapping configuration found to map: " + entry.getClass().getName() + " to "
-					+ $destination.getClass().getName());
-				return null;
-			}
-
-			// Retrieving the source and destination of the encountered source configuration
-			configClsSource = config.getSource();
-			configClsDestination = config.getDestination();
-
-			// If there isn't, just ignore the mapping
-			if ((configClsSource != $source.getClass()) || (configClsDestination != fieldClassType)) {
-				$$.err("No mapping configuration found to map: " + entry.getClass().getName() + " to "
-					+ $destination.getClass().getName());
-				return null;
-			}
-		}
+		if (!isMappingAllowed($source.getClass(), fieldClassType))
+			return null;
 
 		{ // Generic Scope
 			// Testing Transformation Mapping
@@ -187,7 +145,7 @@ public class ComunMapper<Entry> extends Mapper<Entry> {
 		}
 
 		// building the unique name 
-		String mapActionUniqueName = $source.getClass().getName() + ":" + fieldClassType.getName();
+		String mapActionUniqueName = shared.getMappingName($source.getClass(), fieldClassType);
 
 		// # Retrieve all the fields member mapping
 		Map<Field, FieldMemberMapping> fieldsMemberMapping = shared.forMemberFieldMapping.getOrDefault(
@@ -207,9 +165,12 @@ public class ComunMapper<Entry> extends Mapper<Entry> {
 
 		createdMapActionOption.emit(MappingActionsEnum.BEFORE_MAP, $source, null);
 
-		Object mappedObject = fnRegisterMappedObj.call($source);
-		if (mappedObject != null)
-			return mappedObject;
+		// If this object was already mapped to this type, use the same instance
+		Object alreadyMapped = mappedObject.find($source, fieldClassType);
+		if (alreadyMapped != null)
+			return alreadyMapped;
+
+		mappedObject.add($source, $destination);
 
 		fieldsDestination.forEach((fieldName, fieldDestination) -> {
 			Class<?> fieldTypeDestination = fieldDestination.getType();
@@ -220,13 +181,7 @@ public class ComunMapper<Entry> extends Mapper<Entry> {
 			
 
 			// # Skip if the type needs to me ignored
-			boolean isSkipTypeGlobal = shared.classTypesToIgnore.contains(fieldTypeDestination.getName()) ||
-					shared.classTypesToIgnore.contains(fieldTypeDestination.getSimpleName());
-
-			boolean isSkipTypeInline = localActionOptions.isSkipType(fieldTypeDestination.getSimpleName()) ||
-					localActionOptions.isSkipType(fieldTypeDestination);
-
-			if (isSkipTypeGlobal || isSkipTypeInline)
+			if (isSkippedType(fieldTypeDestination))
 				return;
 
 			// Try to get for member mapping for this field
@@ -280,6 +235,29 @@ public class ComunMapper<Entry> extends Mapper<Entry> {
 			// # Applying field transformation
 			Object $mutatedObject = fnMapTransform.call(valueToSet, fieldTypeSource, fieldTypeDestination);
 
+
+			// # The fields can have the same collection type but different elements, 
+			// e.g. List<Product> and List<ProductDto>, so the elements need to be mapped
+			if (
+				$mutatedObject == null && 
+				fieldTypeDestination == fieldTypeSource && 
+				fieldSourceValue instanceof Collection<?> &&
+				CollectionHelper.needsMapping(
+					CollectionHelper.getElementType(fieldSource.getGenericType()), 
+					CollectionHelper.getElementType(fieldDestination.getGenericType())
+				)
+			) {
+				Object mappedCollection = this.mapCollection(
+					(Collection<?>) fieldSourceValue, 
+					fieldDestination.getGenericType(), 
+					fieldName, 
+					fieldClassType
+				);
+
+				if (mappedCollection != null)
+					fnSetFieldValue.call(fieldDestination, mappedCollection);
+				return;
+			}
 
 			// # if the fields are equals (same types), just set it, but skip it if matches DEFAULT_SKIP_TYPE_NAME
 			if (
@@ -339,7 +317,7 @@ public class ComunMapper<Entry> extends Mapper<Entry> {
 		createdMapActionOption.emit(MappingActionsEnum.AFTER_MAP, $source, $destination);
 
 		// If all the fields are null, nullify the destination object
-		if (allMatch(fieldsDestination.values().stream().collect(Collectors.toList()), (x) -> {
+		if (allMatch(fieldsDestination.values(), (x) -> {
 			try {
 				return x.get($destination) == null;
 			} catch (IllegalArgumentException | IllegalAccessException e) {
@@ -349,6 +327,59 @@ public class ComunMapper<Entry> extends Mapper<Entry> {
 			return null;
 
 		return $destination;
+	}
+
+	/**
+	 * Maps the elements of a collection field, keeping the null and the simple values
+	 * 
+	 * @param source           the source collection
+	 * @param collectionType   the generic type of the destination collection
+	 * @param fieldName        the field name to be mapped
+	 * @param fieldParentType  the class of the destination
+	 * @return the mapped collection, or null if the collection type is not supported
+	 */
+	private Collection<Object> mapCollection(
+		Collection<?> source,
+		Type collectionType,
+		String fieldName,
+		Class<?> fieldParentType
+	) {
+		Class<?> collectionClass = CollectionHelper.toClass(collectionType);
+		Collection<Object> mapped = CollectionHelper.create(collectionClass);
+
+		if (mapped == null) {
+			$$.err("Can not create the collection '" + collectionClass.getName() + "' of the field '" + 
+				fieldParentType.getName() + "->" + fieldName + "'. Prefere using forMember to map this field.");
+			return null;
+		}
+
+		Type elementType = CollectionHelper.getElementType(collectionType);
+		Class<?> elementClass = CollectionHelper.toClass(elementType);
+
+		for (Object item : source) {
+			Object mappedItem;
+
+			if (item == null || CollectionHelper.isSimpleValue(item.getClass())) {
+				mapped.add(item);
+				continue;
+			}
+
+			if (item instanceof Collection<?> && Collection.class.isAssignableFrom(elementClass))
+				mappedItem = this.mapCollection((Collection<?>) item, elementType, fieldName, fieldParentType);
+			else if (elementClass.isInstance(item))
+				mappedItem = item;
+			else if (elementClass.isInterface())
+				mappedItem = this.toProjection(item, elementClass);
+			else
+				mappedItem = this.mapObject(
+					item, elementClass, TypeFactory.create(elementClass, fieldName, fieldParentType)
+				);
+
+			if (mappedItem != null)
+				mapped.add(mappedItem);
+		}
+
+		return mapped;
 	}
 
 	/**
