@@ -101,7 +101,7 @@ public class ConverterConfiguration extends Converter {
 		Class<S> source,
 		Class<D> destination
 	) {
-		shared.configurations.put(source.getName(), new MappingConfig(source, destination));
+		shared.addMapping(source, destination);
 		return new MappingExpression<>(source, destination, shared);
 	}
 
