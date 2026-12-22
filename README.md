@@ -4,27 +4,6 @@
 
 # Converter v1.6.2
 
-## Benchmarks
-
-Build the JMH benchmark runner:
-
-```bash
-mvn -Pbenchmark clean package
-```
-
-Run all benchmarks:
-
-```bash
-java -jar target/converter-1.6.3-benchmarks.jar
-```
-
-Filter benchmarks by name:
-
-```bash
-java -jar target/converter-1.6.3-benchmarks.jar ".*mapObject.*"
-java -jar target/converter-1.6.3-benchmarks.jar ".*mapList.*" -p listSize=100,1000
-```
-
 ## What is Converter?
 
 Converter is a Library used to convert/map an object to another, in a simple way without doing making to many steps to achieve the object conversion.
@@ -756,6 +735,27 @@ To load the dependency to you a Maven project, you can follow these steps:
 
 ```bash
   mvn clean install
+```
+
+## Benchmarks
+
+Build the JMH benchmark runner:
+
+```bash
+mvn -Pbenchmark clean package
+```
+
+Run all benchmarks:
+
+```bash
+java -jar target/converter-1.6.3-benchmarks.jar
+```
+
+Filter benchmarks by name:
+
+```bash
+java -jar target/converter-1.6.3-benchmarks.jar ".*mapObject.*"
+java -jar target/converter-1.6.3-benchmarks.jar ".*mapList.*" -p listSize=100,1000
 ```
 
 <p >
