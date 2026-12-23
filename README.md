@@ -716,7 +716,7 @@ To load the dependency to you a Maven project, you can follow these steps:
   </dependencies>
 ```
 
-  Note: Converter tags begins with v[number]. Example: *v.1.5.0* 
+  Note: Converter tags begins with [number]. Example: *v.1.6.3* 
 
 ### 2. Save the pom.xml file.
 
