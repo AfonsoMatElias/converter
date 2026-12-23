@@ -704,18 +704,7 @@ extending ``ConverterConfiguration`` and assign it as ``@Component`` annotation:
 
 To load the dependency to you a Maven project, you can follow these steps:
 
-### 1. Add the following repository to your pom.xml file:
-
-```xml
-  <repositories>
-    <repository>
-      <id>jitpack.io</id>
-      <url>https://jitpack.io</url>
-    </repository>
-  </repositories>
-```
-
-### 2. Add the dependency to your pom.xml file:
+### 1. Add the dependency to your pom.xml file:
 
 ```xml
   <dependencies>
@@ -729,9 +718,9 @@ To load the dependency to you a Maven project, you can follow these steps:
 
   Note: Converter tags begins with v[number]. Example: *v.1.5.0* 
 
-### 3. Save the pom.xml file.
+### 2. Save the pom.xml file.
 
-### 4. Download and Install the dependency.
+### 3. Download and Install the dependency.
 
 ```bash
   mvn clean install
