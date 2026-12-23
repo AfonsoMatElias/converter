@@ -2,7 +2,7 @@
 <p align="center"><a href="#" target="_blank" rel="noopener noreferrer"><img height="120px" 
   src="https://afonsomatelias.github.io/assets/converter/img/Converter-272.png" /></a></p>
 
-# Converter v1.6.2
+# Converter v1.6.3
 
 ## What is Converter?
 
